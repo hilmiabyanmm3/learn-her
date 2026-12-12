@@ -49,13 +49,40 @@ class OERConfig(BaseReaction):
             for ads in ["H2O*", "OH*", "O*", "OOH*", "O2*"]:
                 ws4.append([surface_name, ads, None, None])
 
+        if "5-gibbs-steps" in wb.sheetnames:
+            ws5 = wb["5-gibbs-steps"]
+            ws5.cell(row=2, column=2, value="='3-ads-energy'!B2")
+            ws5.cell(row=2, column=3, value="='3-ads-energy'!C2-'3-ads-energy'!B2+0.35")
+            ws5.cell(row=2, column=4, value="=('3-ads-energy'!D2+0.5*'2-isolated-mol'!C4-('2-isolated-mol'!C2-'2-isolated-mol'!C3))-'3-ads-energy'!C2+0.05")
+            ws5.cell(row=2, column=5, value="='3-ads-energy'!E2-('3-ads-energy'!D2+0.5*'2-isolated-mol'!C4-('2-isolated-mol'!C2-'2-isolated-mol'!C3))+0.40")
+            ws5.cell(row=2, column=6, value="=('3-ads-energy'!F2+'2-isolated-mol'!C4-(2*'2-isolated-mol'!C2-2*'2-isolated-mol'!C3))-'3-ads-energy'!E2+0.30")
+            ws5.cell(row=2, column=7, value="=4.92-(B2+C2+D2+E2+F2)")
+            ws5.cell(row=2, column=8, value="=MAX(C2:F2)")
+            ws5.cell(row=2, column=9, value="=H2-1.23")
+            ws5.cell(row=2, column=10, value="=H2")
+
     def calculate_thermodynamics(self, raw_data: Dict[str, Any], u_pot: float = 0.0, ph: float = 0.0) -> Dict[str, Any]:
-        """Evaluates 6 OER steps. Uses explicit ZPE/TS from 4-vibrasi if provided, else benchmark fallbacks."""
+        """Evaluates 6 OER steps using H2O & H2 reference energies for *O and *O2 in the Gibbs steps."""
         eads_h2o = float(raw_data.get("eads_h2o", -0.45))
         eads_oh  = float(raw_data.get("eads_oh", 1.20))
         eads_o   = float(raw_data.get("eads_o", 2.80))
         eads_ooh = float(raw_data.get("eads_ooh", 4.40))
         eads_o2  = float(raw_data.get("eads_o2", 4.60))
+
+        # Use H2O/H2-referenced *O and *O2 adsorption energies for Gibbs free energy steps
+        if "eads_o_h2o_ref" in raw_data:
+            eads_o_gibbs = float(raw_data["eads_o_h2o_ref"])
+        elif all(k in raw_data for k in ["e_h2o_gas", "e_h2_gas", "e_o2_gas"]):
+            eads_o_gibbs = eads_o + 0.5 * float(raw_data["e_o2_gas"]) - (float(raw_data["e_h2o_gas"]) - float(raw_data["e_h2_gas"]))
+        else:
+            eads_o_gibbs = eads_o
+
+        if "eads_o2_h2o_ref" in raw_data:
+            eads_o2_gibbs = float(raw_data["eads_o2_h2o_ref"])
+        elif all(k in raw_data for k in ["e_h2o_gas", "e_h2_gas", "e_o2_gas"]):
+            eads_o2_gibbs = eads_o2 + float(raw_data["e_o2_gas"]) - (2.0 * float(raw_data["e_h2o_gas"]) - 2.0 * float(raw_data["e_h2_gas"]))
+        else:
+            eads_o2_gibbs = eads_o2
 
         # Check for explicit ZPE and TS (from 4-vibrasi)
         zpe = raw_data.get("zpe", {})
@@ -74,21 +101,21 @@ class OERConfig(BaseReaction):
             dg1 = round(eads_h2o + (gc["h2o"] - g_h2o), 4)
             # Step 2: H2O* -> OH* + H+ + e-
             dg2 = round((eads_oh - eads_h2o) + (gc["oh"] + 0.5 * g_h2 - gc["h2o"]), 4)
-            # Step 3: OH* -> O* + H+ + e-
-            dg3 = round((eads_o - eads_oh) + (gc["o"] + 0.5 * g_h2 - gc["oh"]), 4)
-            # Step 4: O* + H2O -> OOH* + H+ + e-
-            dg4 = round((eads_ooh - eads_o) + (gc["ooh"] + 0.5 * g_h2 - gc["o"] - g_h2o), 4)
-            # Step 5: OOH* -> O2* + H+ + e-
-            dg5 = round((eads_o2 - eads_ooh) + (gc.get("o2", 0.0) + 0.5 * g_h2 - gc["ooh"]), 4)
+            # Step 3: OH* -> O* + H+ + e- (H2O/H2 reference)
+            dg3 = round((eads_o_gibbs - eads_oh) + (gc["o"] + 0.5 * g_h2 - gc["oh"]), 4)
+            # Step 4: O* + H2O -> OOH* + H+ + e- (H2O/H2 reference)
+            dg4 = round((eads_ooh - eads_o_gibbs) + (gc["ooh"] + 0.5 * g_h2 - gc["o"] - g_h2o), 4)
+            # Step 5: OOH* -> O2* + H+ + e- (H2O/H2 reference)
+            dg5 = round((eads_o2_gibbs - eads_ooh) + (gc.get("o2", 0.0) + 0.5 * g_h2 - gc["ooh"]), 4)
             # Step 6: O2* -> * + O2
             dg6 = round(4.92 - (dg1 + dg2 + dg3 + dg4 + dg5), 4)
         else:
-            # Universal Nørskov CHE benchmark corrections fallback
+            # Universal Nørskov CHE benchmark corrections fallback (H2O/H2 reference)
             dg1 = round(eads_h2o, 4)
             dg2 = round((eads_oh - eads_h2o) + 0.35, 4)
-            dg3 = round((eads_o - eads_oh) + 0.05, 4)
-            dg4 = round((eads_ooh - eads_o) + 0.40, 4)
-            dg5 = round((eads_o2 - eads_ooh) + 0.30, 4)
+            dg3 = round((eads_o_gibbs - eads_oh) + 0.05, 4)
+            dg4 = round((eads_ooh - eads_o_gibbs) + 0.40, 4)
+            dg5 = round((eads_o2_gibbs - eads_ooh) + 0.30, 4)
             dg6 = round(4.92 - (dg1 + dg2 + dg3 + dg4 + dg5), 4)
 
         # Operational potential and pH shift (Steps 2-5 are electrochemical oxidations)
@@ -137,10 +164,10 @@ class OERConfig(BaseReaction):
 
         if step_mode == "6-step":
             labels = [
-                r"$* + 2\mathrm{H}_2\mathrm{O}$",
-                r"$\mathrm{H}_2\mathrm{O}^* + \mathrm{H}_2\mathrm{O}$",
-                r"$\mathrm{OH}^* + \mathrm{H}_2\mathrm{O}$",
-                r"$\mathrm{O}^* + \mathrm{H}_2\mathrm{O}$",
+                r"$* + \mathrm{H}_2\mathrm{O}$",
+                r"$\mathrm{H}_2\mathrm{O}^*$",
+                r"$\mathrm{OH}^*$",
+                r"$\mathrm{O}^*$",
                 r"$\mathrm{OOH}^*$",
                 r"$\mathrm{O}_2^*$",
                 r"$* + \mathrm{O}_2$"
@@ -154,9 +181,9 @@ class OERConfig(BaseReaction):
 
         # Default: Classical 4-step merged reaction coordinate profile
         labels = [
-            r"$* + 2\mathrm{H}_2\mathrm{O}$",
-            r"$\mathrm{OH}^* + \mathrm{H}_2\mathrm{O}$",
-            r"$\mathrm{O}^* + \mathrm{H}_2\mathrm{O}$",
+            r"$* + \mathrm{H}_2\mathrm{O}$",
+            r"$\mathrm{OH}^*$",
+            r"$\mathrm{O}^*$",
             r"$\mathrm{OOH}^*$",
             r"$* + \mathrm{O}_2$"
         ]

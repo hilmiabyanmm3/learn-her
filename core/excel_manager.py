@@ -339,19 +339,36 @@ def _extract_oer_robust(wb: openpyxl.Workbook) -> Dict[str, Any]:
             if isinstance(val_ts, (int, float)):
                 ts_dict[ads_name] = float(val_ts)
 
-    return {
+    # Compute H2O/H2-referenced *O and *O2 adsorption energies for 5-gibbs-steps
+    if e_h2o_gas is not None and e_h2_gas is not None and e_o2_gas is not None:
+        eads_o_h2o_ref = eads_o + 0.5 * e_o2_gas - (e_h2o_gas - e_h2_gas)
+        eads_o2_h2o_ref = eads_o2 + e_o2_gas - (2.0 * e_h2o_gas - 2.0 * e_h2_gas)
+    else:
+        eads_o_h2o_ref = eads_o
+        eads_o2_h2o_ref = eads_o2
+
+    res_oer = {
         "surface": surface_name,
         "eads_h2o": round(eads_h2o, 4),
         "eads_oh": round(eads_oh, 4),
         "eads_o": round(eads_o, 4),
         "eads_ooh": round(eads_ooh, 4),
         "eads_o2": round(eads_o2, 4),
+        "eads_o_h2o_ref": round(eads_o_h2o_ref, 4),
+        "eads_o2_h2o_ref": round(eads_o2_h2o_ref, 4),
         "zpe": zpe_dict,
         "ts": ts_dict,
         "g_corr_h2o": g_corr_h2o,
         "g_corr_h2": g_corr_h2,
         "g_corr_o2": g_corr_o2
     }
+    if e_h2o_gas is not None:
+        res_oer["e_h2o_gas"] = e_h2o_gas
+    if e_h2_gas is not None:
+        res_oer["e_h2_gas"] = e_h2_gas
+    if e_o2_gas is not None:
+        res_oer["e_o2_gas"] = e_o2_gas
+    return res_oer
 
 
 def generate_workspace_archive(surface_name: str, reaction, base_app_dir: str) -> bytes:
