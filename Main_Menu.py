@@ -72,7 +72,7 @@ def show_home():
     else:
         st.session_state['active_reaction'] = "ORR"
         
-    st.info(f"Active Mechanism: **{st.session_state['active_reaction']}**. Proceed through Modules 1 to 5 in the sidebar.")
+    st.info(f"Active Mechanism: **{st.session_state['active_reaction']}**. Proceed through Modules 1 to 6 in the sidebar.")
 
 home_page = st.Page(show_home, title="Home Portal", default=True)
 mod1 = st.Page("pages/1_Workspace_Setup.py", title="Module 1: Workspace Setup")
@@ -80,12 +80,13 @@ mod2 = st.Page("pages/2_Site_and_Adsorption.py", title="Module 2: Adsorbate Crea
 mod3 = st.Page("pages/3_Adsorption_and_ZPE.py", title="Module 3: Adsorption & Vibrations")
 mod4 = st.Page("pages/4_Gibbs_and_Potential.py", title="Module 4: Delta Gibbs & Potential")
 mod5 = st.Page("pages/5_Multi_Catalyst_Screening.py", title="Module 5: Catalyst Comparation")
-mod6 = st.Page("pages/6_Documentation.py", title="Read More: Theory & Guide")
+mod6 = st.Page("pages/6_Microkinetic_Modeling.py", title="Module 6: Microkinetic Modeling")
+mod7 = st.Page("pages/7_Documentation.py", title="Read More: Theory & Guide")
 
 pg = st.navigation({
     "Overview": [home_page],
-    "Simulation Modules": [mod1, mod2, mod3, mod4, mod5],
-    "Documentation": [mod6]
+    "Simulation Modules": [mod1, mod2, mod3, mod4, mod5, mod6],
+    "Documentation": [mod7]
 })
 
 render_sidebar_progress(st.session_state['progress'])

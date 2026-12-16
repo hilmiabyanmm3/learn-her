@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Dict, List, Tuple, Any
+from typing import Dict, List, Tuple, Any, Optional
 import openpyxl
 
 class BaseReaction(ABC):
@@ -33,4 +33,9 @@ class BaseReaction(ABC):
     @abstractmethod
     def get_volcano_parameters(self, thermo_summary: Dict[str, Any]) -> Dict[str, Any]:
         """Returns parameters needed for the Sabatier volcano plot."""
+        pass
+
+    @abstractmethod
+    def get_microkinetic_model(self, thermo_summary: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Returns mechanism steps, surface species, step types, and default energetics for microkinetic ODEs."""
         pass

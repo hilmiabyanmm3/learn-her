@@ -22,11 +22,6 @@ from core.qe_parser import parse_qe_total_energy, parse_qe_atomic_positions, fil
 from core.cell_builder import build_adsorbate_system, build_all_adsorbate_systems, DEFAULT_HEIGHTS
 from core.excel_manager import extract_zip_to_dict, build_zip_from_dict, find_excel_file, detect_reaction_type
 
-st.set_page_config(
-    page_title="Module 2: Adsorbate Creation | Catalysis", 
-    page_icon="https://img.icons8.com/?size=100&id=vtLGHdmfoSt8&format=png&color=000000", 
-    layout="wide"
-)
 inject_global_css()
 style_sidebar()
 render_sidebar_progress(40)

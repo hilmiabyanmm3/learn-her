@@ -1,6 +1,6 @@
 import numpy as np
 import openpyxl
-from typing import Dict, List, Tuple, Any
+from typing import Dict, List, Tuple, Any, Optional
 from config.base_reaction import BaseReaction
 
 class HERConfig(BaseReaction):
@@ -132,4 +132,34 @@ class HERConfig(BaseReaction):
             "xlim": (-1.0, 0.6),
             "ylim": (-0.85, 0.1),
             "ref_lines": [(0.0, "gray", "--")]
+        }
+
+    def get_microkinetic_model(self, thermo_summary: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """2-step Volmer-Heyrovsky microkinetic mechanism for HER."""
+        if thermo_summary:
+            dg1 = float(thermo_summary.get("dg_volmer", 0.05))
+            dg2 = float(thermo_summary.get("dg_heyrovsky", -dg1))
+            desc = float(thermo_summary.get("dg_volmer", dg1))
+        else:
+            dg1, dg2 = 0.08, -0.08
+            desc = dg1
+
+        return {
+            "reaction": self.name,
+            "species_labels": ["H*", "* (Free site)"],
+            "step_labels": [
+                r"$* + \mathrm{H}^+ + \mathrm{e}^- \rightleftharpoons \mathrm{H}^*$",
+                r"$\mathrm{H}^* + \mathrm{H}^+ + \mathrm{e}^- \rightleftharpoons * + \mathrm{H}_2$"
+            ],
+            "step_short_labels": ["Volmer (* -> H*)", "Heyrovsky (H* -> * + H2)"],
+            "step_types": [-1, -1],  # -1 = cathodic reduction (DG(U) = DG0 + eU)
+            "default_dg": [round(dg1, 4), round(dg2, 4)],
+            "default_gf": [0.0, 0.0],
+            "default_u_range": (-0.60, 0.15),
+            "default_u_plot": (-0.50, 0.10),
+            "reference_u": -0.15,
+            "equilibrium_u": 0.00,
+            "descriptor_label": r"$\Delta G_{\mathrm{H}^*}$ (eV)",
+            "descriptor_value": round(desc, 4),
+            "get_activities": lambda x_h2o, x_h2, x_o2: ([1.0, 1.0], [1.0, x_h2])
         }

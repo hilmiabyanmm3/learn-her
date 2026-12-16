@@ -12,11 +12,6 @@ from components.ui_components import (
     style_sidebar
 )
 
-st.set_page_config(
-    page_title="Read More: Theory & Guide | Catalysis", 
-    page_icon="https://img.icons8.com/?size=100&id=vtLGHdmfoSt8&format=png&color=000000", 
-    layout="wide"
-)
 inject_global_css()
 style_sidebar()
 
@@ -71,4 +66,5 @@ with tab_tech:
     | **Module 3 (Tab 2)** | Log files or frequency outputs in `4-vibration/` | Harmonic modes & ZPE in sheet `4-vibrasi` | **Batch Mode:** Automatically parses all available vibration outputs into Excel. |
     | **Module 4 (Gibbs)** | Tracking workbook with sheets 1–4 | Evaluated $\Delta G_i$, $U_L$, and publication diagrams | **Formula `#VALUE!`:** In-Python evaluator provides dynamic fallback values if Excel formulas haven't executed. |
     | **Module 5 (Screening)**| Multi-catalyst project `.zip` | Comparative diagrams & Sabatier volcano overlay | **Multi-surface:** Automatically distinguishes HER and OER archives to generate comparative tables and volcanoes. |
+    | **Module 6 (Microkinetics)** | Project `.zip` with populated Excel workbook(s) | Steady-state coverages ($\theta_i$ vs $U$), $\log_{10}(\text{TOF})$, & Kinetic Volcano | **ODE Solver:** Uses analytical Jacobian BDF solver across HER, OER, and ORR mechanisms. |
     """)

@@ -28,11 +28,6 @@ from core.excel_manager import (
 )
 from core.plotting import render_reaction_coordinate
 
-st.set_page_config(
-    page_title="Module 4: Delta Gibbs & Potential | Catalysis", 
-    page_icon="https://img.icons8.com/?size=100&id=vtLGHdmfoSt8&format=png&color=000000", 
-    layout="wide"
-)
 inject_global_css()
 style_sidebar()
 render_sidebar_progress(80)

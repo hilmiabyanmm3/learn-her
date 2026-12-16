@@ -22,11 +22,6 @@ from config import get_reaction
 from core.excel_manager import extract_zip_to_dict, build_zip_from_dict, extract_thermochem_robust, detect_reaction_type
 from core.plotting import render_comparative_reaction_coordinate, render_comparative_volcano
 
-st.set_page_config(
-    page_title="Module 5: Multi-Catalyst Screening | Catalysis", 
-    page_icon="https://img.icons8.com/?size=100&id=vtLGHdmfoSt8&format=png&color=000000", 
-    layout="wide"
-)
 inject_global_css()
 style_sidebar()
 render_sidebar_progress(100)

@@ -1,6 +1,6 @@
 import numpy as np
 import openpyxl
-from typing import Dict, List, Tuple, Any
+from typing import Dict, List, Tuple, Any, Optional
 from config.base_reaction import BaseReaction
 
 class ORRConfig(BaseReaction):
@@ -93,4 +93,43 @@ class ORRConfig(BaseReaction):
             "xlim": (0.0, 1.8),
             "ylim": (0.0, 1.23),
             "ref_lines": [(1.23, "gray", "--")]
+        }
+
+    def get_microkinetic_model(self, thermo_summary: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """4-step associative ORR microkinetic mechanism."""
+        if thermo_summary:
+            dg0 = float(thermo_summary.get("dg1", -0.50))
+            dg1 = float(thermo_summary.get("dg2", -1.05))
+            dg2 = float(thermo_summary.get("dg3", -1.82))
+            dg3 = float(thermo_summary.get("dg4", -1.55))
+            desc = round(-dg3, 4)
+        else:
+            dg0, dg1, dg2, dg3 = -0.50, -1.05, -1.82, -1.55
+            desc = 1.55
+
+        return {
+            "reaction": self.name,
+            "species_labels": ["OOH*", "O*", "OH*", "* (Free site)"],
+            "step_labels": [
+                r"$* + \mathrm{O}_2 + \mathrm{H}^+ + \mathrm{e}^- \rightleftharpoons \mathrm{OOH}^*$",
+                r"$\mathrm{OOH}^* + \mathrm{H}^+ + \mathrm{e}^- \rightleftharpoons \mathrm{O}^* + \mathrm{H}_2\mathrm{O}$",
+                r"$\mathrm{O}^* + \mathrm{H}^+ + \mathrm{e}^- \rightleftharpoons \mathrm{OH}^*$",
+                r"$\mathrm{OH}^* + \mathrm{H}^+ + \mathrm{e}^- \rightleftharpoons * + \mathrm{H}_2\mathrm{O}$"
+            ],
+            "step_short_labels": [
+                "Step 1: * + O2 -> OOH*",
+                "Step 2: OOH* -> O* + H2O",
+                "Step 3: O* -> OH*",
+                "Step 4: OH* -> * + H2O"
+            ],
+            "step_types": [-1, -1, -1, -1],  # -1 = cathodic reduction (DG(U) = DG0 + eU)
+            "default_dg": [round(dg0, 4), round(dg1, 4), round(dg2, 4), round(dg3, 4)],
+            "default_gf": [0.0, 0.0, 0.0, 0.0],
+            "default_u_range": (0.20, 1.25),
+            "default_u_plot": (0.30, 1.20),
+            "reference_u": 0.80,
+            "equilibrium_u": 1.23,
+            "descriptor_label": r"$\Delta G_{\mathrm{OH}^*}$ (eV)",
+            "descriptor_value": round(desc, 4),
+            "get_activities": lambda x_h2o, x_h2, x_o2: ([x_o2, 1.0, 1.0, 1.0], [1.0, x_h2o, 1.0, x_h2o])
         }

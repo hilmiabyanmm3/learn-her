@@ -1,6 +1,6 @@
 import numpy as np
 import openpyxl
-from typing import Dict, List, Tuple, Any
+from typing import Dict, List, Tuple, Any, Optional
 from config.base_reaction import BaseReaction
 
 class OERConfig(BaseReaction):
@@ -222,4 +222,49 @@ class OERConfig(BaseReaction):
             "xlim": (0.8, 2.4),
             "ylim": (1.2, 2.4),
             "ref_lines": [(1.23, "gray", "--")]
+        }
+
+    def get_microkinetic_model(self, thermo_summary: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """5-step OER microkinetic mechanism (H2O adsorption + 4 PCET steps) matching MKM ODE formulation."""
+        if thermo_summary:
+            dg0 = float(thermo_summary.get("dg1", -0.47))
+            dg1 = float(thermo_summary.get("dg2", 1.00))
+            dg2 = float(thermo_summary.get("dg3", 1.32))
+            dg3 = float(thermo_summary.get("dg4", 1.80))
+            # Step 5 in 5-step cycle merges OOH* -> O2* -> * + O2 (4.92 - sum of first 4 steps)
+            dg4 = float(thermo_summary.get("dg5", 0.0)) + float(thermo_summary.get("dg6", 0.0))
+            if abs(dg4) < 1e-9:
+                dg4 = round(4.92 - (dg0 + dg1 + dg2 + dg3), 4)
+            desc = float(thermo_summary.get("descriptor", dg2))
+        else:
+            dg0, dg1, dg2, dg3, dg4 = -0.47, 1.00, 1.32, 1.80, 1.27
+            desc = dg2
+
+        return {
+            "reaction": self.name,
+            "species_labels": ["H2O*", "OH*", "O*", "OOH*", "* (Free site)"],
+            "step_labels": [
+                r"$\mathrm{H}_2\mathrm{O} + * \rightleftharpoons \mathrm{H}_2\mathrm{O}^*$",
+                r"$\mathrm{H}_2\mathrm{O}^* \rightleftharpoons \mathrm{OH}^* + \mathrm{H}^+ + \mathrm{e}^-$",
+                r"$\mathrm{OH}^* \rightleftharpoons \mathrm{O}^* + \mathrm{H}^+ + \mathrm{e}^-$",
+                r"$\mathrm{O}^* + \mathrm{H}_2\mathrm{O} \rightleftharpoons \mathrm{OOH}^* + \mathrm{H}^+ + \mathrm{e}^-$",
+                r"$\mathrm{OOH}^* \rightleftharpoons * + \mathrm{O}_2 + \mathrm{H}^+ + \mathrm{e}^-$"
+            ],
+            "step_short_labels": [
+                "Step 1: H2O + * -> H2O*",
+                "Step 2: H2O* -> OH* + H+ + e-",
+                "Step 3: OH* -> O* + H+ + e-",
+                "Step 4: O* + H2O -> OOH* + H+ + e-",
+                "Step 5: OOH* -> * + O2 + H+ + e-"
+            ],
+            "step_types": [0, 1, 1, 1, 1],  # 0 = chemical, +1 = anodic oxidation (DG(U) = DG0 - eU)
+            "default_dg": [round(dg0, 4), round(dg1, 4), round(dg2, 4), round(dg3, 4), round(dg4, 4)],
+            "default_gf": [0.0, 0.0, 0.0, 0.0, 0.0],
+            "default_u_range": (1.10, 2.30),
+            "default_u_plot": (1.20, 2.20),
+            "reference_u": 1.50,
+            "equilibrium_u": 1.23,
+            "descriptor_label": r"$\Delta G_{\mathrm{O}^*} - \Delta G_{\mathrm{OH}^*}$ (eV)",
+            "descriptor_value": round(desc, 4),
+            "get_activities": lambda x_h2o, x_h2, x_o2: ([x_h2o, 1.0, 1.0, x_h2o, 1.0], [1.0, 1.0, 1.0, 1.0, x_o2])
         }
